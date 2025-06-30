@@ -24,7 +24,8 @@ from omegaconf import OmegaConf
 
 from verl.trainer.ppo.ray_trainer import RayPPOTrainer
 from verl.trainer.ppo.reward import load_reward_manager
-
+import wandb
+wandb.login(key="13d3307b27ab1ce3e906f2f971042985f10d3efa")
 
 @hydra.main(config_path="config", config_name="ppo_trainer", version_base=None)
 def main(config):
@@ -138,7 +139,7 @@ class TaskRunner:
         # We should adopt a multi-source reward function here:
         # - for rule-based rm, we directly call a reward score
         # - for model-based rm, we call a model
-        # - for code related prompt, we send to a sandbox if there are test cases
+        # - for code related, we send to a sandbox if there are test cases
         # finally, we combine all the rewards together
         # The reward type depends on the tag of the data
         if config.reward_model.enable:
@@ -165,8 +166,14 @@ class TaskRunner:
 
         # Create training and validation datasets.
         train_dataset = create_rl_dataset(config.data.train_files, config.data, tokenizer, processor)
+        print(f"Number of training samples: {len(train_dataset)}")
+        # print(train_dataset['prompt'])
+        print(train_dataset[0]['full_prompts'])  # Print the first sample for debugging
+        # print("First prompt in train_dataset:", train_dataset[0]["prompt"])
         val_dataset = create_rl_dataset(config.data.val_files, config.data, tokenizer, processor)
         train_sampler = create_rl_sampler(config.data, train_dataset)
+        print(f"Number of validation samples: {len(val_dataset)}")
+        print(val_dataset[0]['full_prompts'])  # Print the first sample for debugging
 
         # Initialize the PPO trainer.
         trainer = RayPPOTrainer(
